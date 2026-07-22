@@ -1,10 +1,14 @@
 /buildroot/*
+!/buildroot/configs/
+/buildroot/configs/*
 !/buildroot/configs/sipeed_licheepi_zero_defconfig
 !/buildroot/board/
 /buildroot/board/*
 !/buildroot/board/sipeed/
 /buildroot/board/sipeed/*
 !/buildroot/board/sipeed/licheepi_zero/
+/buildroot/board/licheepi/patches/
+/buildroot/board/licheepi/readme.txt
 !/buildroot/board/licheepi/
 /buildroot/output/
 /buildroot/dl/
