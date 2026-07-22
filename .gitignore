@@ -1,7 +1,7 @@
 /buildroot/*
 !/buildroot/configs/sipeed_licheepi_zero_defconfig
 !/buildroot/board/
-!/buildroot/board/*
+/buildroot/board/*
 !/buildroot/board/sipeed/
 /buildroot/board/sipeed/*
 !/buildroot/board/sipeed/licheepi_zero/
