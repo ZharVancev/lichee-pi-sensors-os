@@ -83,6 +83,50 @@ _Не забудьте выдать скрипту права на исполн�
 
 ## 🔄 Настройка схем A/B обновлений и U-Boot
 
+
+### 📂 Конфигурация структуры SD-карты (`genimage.cfg`)
+
+```cfg
+image sdcard.img {
+    hdimage {
+    }
+
+    partition u-boot {
+        in-partition-table = "no"
+        image = "u-boot-sunxi-with-spl.bin"
+        offset = 8K
+        size = 504K
+    }
+
+    partition rootfs_A {
+        partition-type = 0x83
+        image = "rootfs.ext4"
+        offset = 1M
+        size = 256M
+    }
+
+    partition rootfs_B {
+        partition-type = 0x83
+        image = "rootfs.ext4"
+        size = 256M
+    }
+}
+
+```
+
+#### Назначение элементов разметки:
+
+1. **Загрузчик (`u-boot`)**:
+* Записывается в «сырую» область накопителя по смещению `offset = 8K` в обход таблицы разделов (`in-partition-table = "no"`). Содержит бинарник `u-boot-sunxi-with-spl.bin`, необходимый процессору для первичной инициализации железа и оперативной памяти.
+
+
+2. **Системный слот A (`rootfs_A`)**:
+* Основной корневой раздел (`EXT4`, тип `0x83` — Linux Native) фиксированного размера 256 МБ. Начинается со смещения `offset = 1M`, оставляя безопасную «мертвую зону» для служебных данных и переменных окружения U-Boot.
+
+
+3. **Системный слот B (`rootfs_B`)**:
+* Резервный зеркальный корневой раздел (`EXT4`, размер 256 МБ). Используется агентом SWUpdate для безопасной фоновой записи новой версии прошивки в рамках A/B стратегии.
+
 ### 1. Конфигурация U-Boot Environment ( `fw_env.config`)
 
 Для взаимодействия утилит управления окружением ( `fw_setenv`, `fw_printenv`) и SWUpdate работающего Linux создайте файл `board/licheepi/rootfs_overlay/etc/fw_env.config`:
