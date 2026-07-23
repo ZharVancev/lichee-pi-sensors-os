@@ -30,7 +30,7 @@ make licheepi_zero_defconfig
         
 2. **Настройка пользовательского окружения ( `make menuconfig`):**
     
-    - `Target packages` $\rightarrow$ `Networking applications` $\rightarrow$Грузия `dropbear`(SSH-сервер).
+    - `Target packages` $\rightarrow$ `Networking applications` $\rightarrow$ `dropbear`(SSH-сервер).
         
     - Включите поддержку сетевой службы (включая клиент`tftp` BusyBox через`make busybox-menuconfig` $\rightarrow$ `Networking Utilities` $\rightarrow$ `tftp`).
         
