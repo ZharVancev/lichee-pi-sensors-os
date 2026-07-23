@@ -2,7 +2,6 @@
 
 На рабочем компьютере (рекомендуется, например, Linux, Arch Linux) установите необходимые базовые инструменты ( `base-devel`, `git`, `dtc`, `u-boot-tools`).
 
-Баш
 
 ```
 # Клонирование официального репозитория Buildroot
@@ -14,7 +13,6 @@ cd buildroot
 
 В Buildroot встроены готовые профили для различных устройств. Замените дефолтную конфигурацию для Lichee Pi Zero:
 
-Баш
 
 ```
 make licheepi_zero_defconfig
@@ -43,7 +41,6 @@ make licheepi_zero_defconfig
 
 1. создать оверлея в корне проекта:
     
-    Баш
     
     ```
     mkdir -p board/licheepi/rootfs_overlay/etc/init.d
@@ -58,7 +55,6 @@ make licheepi_zero_defconfig
 
 Создайте в скрипте `board/licheepi/rootfs_overlay/etc/init.d/S99sshelp`скрипта автозапуска со следующим содержимым:
 
-Баш
 
 ```
 #!/bin/sh
@@ -131,7 +127,6 @@ image sdcard.img {
 
 Для взаимодействия утилит управления окружением ( `fw_setenv`, `fw_printenv`) и SWUpdate работающего Linux создайте файл `board/licheepi/rootfs_overlay/etc/fw_env.config`:
 
-Простой текст
 
 ```
 /dev/mmcblk0 0x88000 0x20000
@@ -143,7 +138,6 @@ _Где `/dev/mmcblk0`— вся SD-карта целиком, `0x88000`(544 К�
 
 Для реализации переключения активного раздела ( `rootfs_A`или `rootfs_B`) и защиты от зависимостей (откат) создайте файл `board/licheepi/boot.cmd`:
 
-Простой текст
 
 ```
 # 1. Инициализация переменных по умолчанию
@@ -187,7 +181,6 @@ bootz 0x41000000 - 0x41800000
 
 U-Boot не читает `boot.cmd`напрямую — ему необходим бинарный файл `boot.scr`. Создаем скрипт `board/licheepi/post-image.sh`:
 
-Баш
 
 ```
 #!/bin/sh
@@ -205,7 +198,6 @@ ${MKIMAGE} -A arm -O linux -T script -C none -n "Lichee Pi Boot Script" -d board
 
 1. Запустите компиляцию проекта:
     
-    Баш
     
     ```
     make
@@ -215,7 +207,6 @@ ${MKIMAGE} -A arm -O linux -T script -C none -n "Lichee Pi Boot Script" -d board
     
 3. Запишите образ на SD-карту с помощью утилит `dd`(обязательно выполните `sync`перед извлечением):
     
-    Баш
     
     ```
     sudo dd if=output/images/sdcard.img of=/dev/sdX bs=4M status=progress conv=fsync
@@ -230,7 +221,6 @@ ${MKIMAGE} -A arm -O linux -T script -C none -n "Lichee Pi Boot Script" -d board
 
 Создайте файловый манифест (например, для обновления файла устройства дерева или корневой файловой системы):
 
-Простой текст
 
 ```
 software = {
@@ -252,7 +242,6 @@ software = {
 
 Архив `.swu`собирается через `cpio`. **Строгое правило:** файл `sw-description`обязан располагаться на первом месте в архиве, иначе парсер SWUpdate отклонит пакет.
 
-Баш
 
 ```
 # Упаковка файлов в контейнер обновления
@@ -267,7 +256,6 @@ _(Флаг `-H newc`задает обязательный формат заго�
     
 2. На плате (подключившись по SSH или UART) скачайте файл во временную память ( `/tmp`):
     
-    Баш
     
     ```
     cd /tmp
@@ -276,7 +264,6 @@ _(Флаг `-H newc`задает обязательный формат заго�
     
 3. Запустите процесс установки:
     
-    Баш
     
     ```
     swupdate -i update.swu -v
