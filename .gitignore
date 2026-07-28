@@ -15,6 +15,7 @@
 /buildroot/.config
 /buildroot/.config.old
 !/buildroot/output/images/
+/workspace/services/write_services/shm_gettea.c 
 .config
 .config.old
 /dl/
