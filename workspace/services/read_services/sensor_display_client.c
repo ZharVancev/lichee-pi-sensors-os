@@ -8,73 +8,82 @@
 #include <time.h>
 #include <unistd.h>
 
-#define SHM_NAME "/tsl2591_shm"
-#define SHM_SIZE sizeof(struct sensor_data)
-
-struct sensor_data {
-  uint32_t raw_light;
-  uint64_t timestamp;
-  int is_valid;
-};
+#include "../sensors.h"
 
 int main() {
-  // Открываем shared memory
+  /* Открываем общую shared memory */
   int shm_fd = shm_open(SHM_NAME, O_RDONLY, 0666);
   if (shm_fd == -1) {
-    perror("shm_open failed (is daemon running?)");
+    perror("shm_open failed (are daemons running?)");
     return 1;
   }
 
-  // Мапим память
-  struct sensor_data *shm_ptr =
-      mmap(0, SHM_SIZE, PROT_READ, MAP_SHARED, shm_fd, 0);
-  if (shm_ptr == MAP_FAILED) {
+  /* Мапим память */
+  struct sensors_data *shm =
+      mmap(0, sizeof(struct sensors_data), PROT_READ, MAP_SHARED, shm_fd, 0);
+  if (shm == MAP_FAILED) {
     perror("mmap failed");
     close(shm_fd);
     return 1;
   }
 
-  printf(
-      "OLED Display client started. Updating screen from shared memory...\n");
+  printf("OLED client started. Reading TSL + TEA...\n");
 
-  // Инициализируем экран
-  system("./ssd1306_bin -I 128x64 -n 0");
+  /* Инициализация экрана */
+  system("ssd1306_bin -I 128x64 -n 0");
 
-  uint32_t last_displayed_light =
-      0xFFFFFFFF; // Если значение не изменилось, экран не трогаем
+  /* Предыдущие значения для сравнения */
+  uint32_t last_light = 0xFFFFFFFF;
+  uint32_t last_fm = 0xFFFFFFFF;
 
   while (1) {
-    if (shm_ptr->is_valid) {
-      // Если значение изменилось, выводим на экран
-      if (shm_ptr->raw_light != last_displayed_light) {
-        last_displayed_light = shm_ptr->raw_light;
+    /* Читаем данные в локальные переменные */
+    uint32_t cur_light = shm->light_raw;
+    uint32_t cur_fm = shm->fm_count;
+    int light_ok = shm->light_valid;
+    int fm_ok = shm->fm_valid;
 
-        char cmd_buffer[128];
-        char text_buffer[32];
+    /* Проверяем, изменилось ли что-то */
+    int needs_update = 0;
 
-        // Форматируем строку с данными
-        snprintf(text_buffer, sizeof(text_buffer), "TSL2591: %u Lux",
-                 shm_ptr->raw_light);
+    if (light_ok && cur_light != last_light) {
+      last_light = cur_light;
+      needs_update = 1;
+    }
+    if (fm_ok && cur_fm != last_fm) {
+      last_fm = cur_fm;
+      needs_update = 1;
+    }
+    if (!light_ok || !fm_ok)
+      needs_update = 1;
 
-        // Очищаем дисплей и выводим новый текст
-        snprintf(cmd_buffer, sizeof(cmd_buffer),
-                 "./ssd1306_bin -I 128x64 -n 0 -c && ./ssd1306_bin -I 128x64 "
-                 "-n 0 -l \"%s\"",
-                 text_buffer);
+    if (needs_update) {
+      char line1[32];
+      char line2[32];
 
-        // Выполняем системную команду вызова бинарника OLED
-        system(cmd_buffer);
-      }
-    } else {
-      // Если данные невалидны, выводим ошибку на дисплей
-      system("./ssd1306_bin -c0 && ./ssd1306_bin -l \"Sensor Error\"");
+      /* Формируем строки */
+      if (light_ok)
+        snprintf(line1, sizeof(line1), "TSL2591X:%u Lux", cur_light);
+      else
+        snprintf(line1, sizeof(line1), "TSL2591X:--");
+
+      if (fm_ok)
+        snprintf(line2, sizeof(line2), "TEA5767:%u stations", cur_fm);
+      else
+        snprintf(line2, sizeof(line2), "TEA5767:--");
+
+      char cmd[256];
+      snprintf(cmd, sizeof(cmd),
+               "ssd1306_bin -I 128x64 -n 0 -c && "
+               "ssd1306_bin -I 128x64 -n 0 -m \"%s\\n%s\"",
+               line1, line2);
+      system(cmd);
     }
 
-    // Проверяем новые данные каждые 500мс
-    usleep(500000);
+    usleep(500000); /* 500 мс */
   }
 
-  munmap(shm_ptr, SHM_SIZE);
+  munmap(shm, sizeof(struct sensors_data));
   close(shm_fd);
   return 0;
 }
